@@ -1,0 +1,23 @@
+# secrets (DB password + token secret) - copy appsettings.Development.example.json instead
+backend/Seenit.Api/appsettings.Development.json
+.env
+*.env
+
+# build output
+bin/
+obj/
+node_modules/
+dist/
+__pycache__/
+*.pyc
+
+# editor / OS
+.vs/
+.vscode/
+.idea/
+*.user
+Thumbs.db
+.DS_Store
+
+# logs
+*.log
