@@ -323,7 +323,7 @@ export function TitleReview() {
         </div>
         <div className="field">
           <label>Watch date (optional)</label>
-          <DatePicker value={watchDate} onChange={setWatchDate} idPrefix="watch" />
+          <DatePicker value={watchDate} onChange={setWatchDate} idPrefix="watch" minYear={title.year || 1900} />
         </div>
         <ErrorBox message={error} />
         <div className="form-actions">

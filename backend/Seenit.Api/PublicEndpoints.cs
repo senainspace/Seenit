@@ -184,9 +184,10 @@ public static class PublicEndpoints
                        c.description, c.duration_min, c.poster_url, c.platform_id, c.tmdb_rating, c.tmdb_votes,
                        p.name AS platform, p.website AS platform_website,
                        (SELECT ROUND(AVG(r.rating), 1) FROM review r WHERE r.content_id = c.content_id) AS avg_rating,
-                       (SELECT COUNT(*) FROM review r WHERE r.content_id = c.content_id) AS review_count
+                       v.review_count
                 FROM content c
                 JOIN platform p ON p.platform_id = c.platform_id
+                JOIN v_content_rating v ON v.content_id = c.content_id
                 WHERE c.content_id = @id
                 """, new { id }) ?? throw new ApiError(404, "Title not found.");
 

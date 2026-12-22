@@ -86,6 +86,8 @@ public class ErrorMiddleware
             "content_release_year_check" => "Release year must be 1888 or later.",
             "content_content_type_check" => "Type must be 'movie' or 'series'.",
             "app_user_role_check" => "Role must be 'member' or 'admin'.",
+            // triggers and procedures raise without a constraint name: show their own message
+            null or "" => e.MessageText + ".",
             _ => "Some values are not allowed."
         }),
         "23502" => (400, "A required field is missing."),

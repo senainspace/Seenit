@@ -61,9 +61,6 @@ export function LoginPage() {
         <p className="auth-switch">
           No account yet? <Link to={params.get('next') ? `/register?next=${encodeURIComponent(params.get('next'))}` : '/register'}>Sign up</Link>
         </p>
-        <p className="demo-hint">
-          Demo accounts: <code>admin</code> <code>sena</code> <code>sude</code> <code>melisa</code> · password <code>Seenit123!</code>
-        </p>
       </div>
     </div>
   )

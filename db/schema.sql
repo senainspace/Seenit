@@ -1,4 +1,4 @@
--- Seenit database schema (PostgreSQL) - CME 3401 Term Project, Group 31
+-- Seenit database schema (PostgreSQL) - CME 3401 Term Project, Group 30
 DROP TABLE IF EXISTS query_log, watchlist, watched_episode, review, content_genre, episode, content, genre, platform, app_user CASCADE;
 
 CREATE TABLE app_user (

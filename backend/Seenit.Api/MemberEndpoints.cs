@@ -86,13 +86,20 @@ public static class MemberEndpoints
         {
             var user = Auth.RequireUser(ctx);
             await EnsureContentExists(db, contentId);
+            if (season is not null)
+            {
+                // one season: handled by the stored procedure
+                await db.ExecuteAsync("CALL sp_mark_season_watched(@uid, @contentId, @season)",
+                    new { uid = user.UserId, contentId, season = season.Value });
+                return Results.Ok(new { season });
+            }
             var added = await db.ExecuteAsync("""
                 INSERT INTO watched_episode (user_id, episode_id, watched_date)
                 SELECT @uid, e.episode_id, CURRENT_DATE
                 FROM episode e
-                WHERE e.content_id = @contentId AND (@season IS NULL OR e.season_no = @season)
+                WHERE e.content_id = @contentId
                 ON CONFLICT (user_id, episode_id) DO NOTHING
-                """, new { uid = user.UserId, contentId, season });
+                """, new { uid = user.UserId, contentId });
             return Results.Ok(new { added });
         });
 
@@ -156,27 +163,20 @@ public static class MemberEndpoints
                 """, new { uid });
 
             var series = await db.QueryAsync("""
-                SELECT s.id, s.title, s.poster_url, s.watched, s.total,
+                SELECT s.content_id AS id, s.title, c.poster_url, s.watched, s.total,
                        n.season_no AS next_season, n.episode_no AS next_episode, n.title AS next_title
-                FROM (
-                    SELECT c.content_id AS id, c.title, c.poster_url,
-                           COUNT(e.episode_id) AS total, COUNT(w.episode_id) AS watched
-                    FROM content c
-                    JOIN episode e ON e.content_id = c.content_id
-                    LEFT JOIN watched_episode w ON w.episode_id = e.episode_id AND w.user_id = @uid
-                    WHERE c.content_type = 'series'
-                    GROUP BY c.content_id
-                    HAVING COUNT(w.episode_id) > 0
-                ) s
+                FROM v_series_progress s
+                JOIN content c ON c.content_id = s.content_id
                 LEFT JOIN LATERAL (
                     SELECT e2.season_no, e2.episode_no, e2.title
                     FROM episode e2
-                    WHERE e2.content_id = s.id
+                    WHERE e2.content_id = s.content_id
                       AND NOT EXISTS (SELECT 1 FROM watched_episode w2
                                       WHERE w2.episode_id = e2.episode_id AND w2.user_id = @uid)
                     ORDER BY e2.season_no, e2.episode_no
                     LIMIT 1
                 ) n ON true
+                WHERE s.user_id = @uid
                 ORDER BY s.title
                 """, new { uid });
 

@@ -253,12 +253,14 @@ function TitlesTab({ genres, platforms }) {
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   const [editId, setEditId] = useState(null)
+  const [hasMore, setHasMore] = useState(false)
 
   const load = useCallback(async () => {
     setError('')
     try {
       const d = await api(`/content${qs({ q: search })}`)
       setItems(d.items)
+      setHasMore(d.hasMore)
     } catch (err) {
       setError(err.message)
     }
@@ -287,6 +289,7 @@ function TitlesTab({ genres, platforms }) {
           <button className="btn btn-ghost btn-sm">Search</button>
         </form>
         <ErrorBox message={error} />
+        {hasMore && <p className="muted">Showing the first {items.length} titles. Search by title to find others.</p>}
         {!items && !error && <Loading />}
         {items && items.length === 0 && <Empty>No titles found.</Empty>}
         {items && items.length > 0 && (
@@ -300,7 +303,7 @@ function TitlesTab({ genres, platforms }) {
                     <td><TypeBadge type={it.type} /></td>
                     <td>{it.year}</td>
                     <td className="actions">
-                      <button className="btn btn-ghost btn-sm" onClick={() => setEditId(it.id)}>Edit</button>{' '}
+                      <button className="btn btn-ghost btn-sm" onClick={() => { setEditId(it.id); window.scrollTo({ top: 0, behavior: 'smooth' }) }}>Edit</button>{' '}
                       <button className="btn btn-danger btn-sm" onClick={() => remove(it)}>Delete</button>
                     </td>
                   </tr>

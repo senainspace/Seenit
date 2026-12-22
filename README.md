@@ -16,7 +16,7 @@ $env:Path += ";C:\Program Files\PostgreSQL\17\bin"
 
 ```powershell
 createdb -U postgres -h localhost seenit
-psql -U postgres -h localhost -d seenit -f db\schema.sql -f db\sample_data.sql -f db\tmdb_data.sql
+psql -U postgres -h localhost -d seenit -f db\schema.sql -f db\sample_data.sql -f db\tmdb_data.sql -f db\phase3_objects.sql
 ```
 
 ## 2. Configuration

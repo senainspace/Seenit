@@ -92,6 +92,8 @@ export default function Home() {
     const next = { ...filters, [key]: value }
     if (key !== 'page') next.page = ''
     setParams(Object.fromEntries(Object.entries(next).filter(([, v]) => v !== '')))
+    // new result page: go back to the top of the list
+    if (key === 'page') document.querySelector('.page-heading')?.scrollIntoView()
   }
 
   const clearAll = () => setParams({})
