@@ -4,7 +4,7 @@
 
 - PostgreSQL 14+
 - .NET 8 SDK
-- Node.js 18+
+- Node.js 20.19+ or 22.12+
 
 If `psql` is not found, add PostgreSQL to the PATH of the terminal:
 

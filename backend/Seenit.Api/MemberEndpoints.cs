@@ -66,6 +66,18 @@ public static class MemberEndpoints
                 new { uid = user.UserId, episodeId });
             if (already) throw new ApiError(409, "This episode is already marked as watched.");
 
+            // episodes are watched in order: every earlier episode of the series must be watched first
+            var skipped = await db.ScalarAsync<bool>("""
+                SELECT EXISTS (
+                    SELECT 1 FROM episode e
+                    JOIN episode t ON t.content_id = e.content_id
+                    WHERE t.episode_id = @episodeId
+                      AND (e.season_no, e.episode_no) < (t.season_no, t.episode_no)
+                      AND NOT EXISTS (SELECT 1 FROM watched_episode w
+                                      WHERE w.episode_id = e.episode_id AND w.user_id = @uid))
+                """, new { uid = user.UserId, episodeId });
+            if (skipped) throw new ApiError(409, "Please mark the earlier episodes first.");
+
             await db.ExecuteAsync(
                 "INSERT INTO watched_episode (user_id, episode_id, watched_date) VALUES (@uid, @episodeId, CURRENT_DATE)",
                 new { uid = user.UserId, episodeId });
@@ -75,6 +87,17 @@ public static class MemberEndpoints
         api.MapDelete("/episodes/{episodeId:int}/watched", async (int episodeId, HttpContext ctx, Db db) =>
         {
             var user = Auth.RequireUser(ctx);
+            // only the last watched episode can be unmarked, so no gap appears
+            var laterWatched = await db.ScalarAsync<bool>("""
+                SELECT EXISTS (
+                    SELECT 1 FROM episode e
+                    JOIN episode t ON t.content_id = e.content_id
+                    JOIN watched_episode w ON w.episode_id = e.episode_id AND w.user_id = @uid
+                    WHERE t.episode_id = @episodeId
+                      AND (e.season_no, e.episode_no) > (t.season_no, t.episode_no))
+                """, new { uid = user.UserId, episodeId });
+            if (laterWatched) throw new ApiError(409, "Please unmark the later episodes first.");
+
             var n = await db.ExecuteAsync(
                 "DELETE FROM watched_episode WHERE user_id = @uid AND episode_id = @episodeId",
                 new { uid = user.UserId, episodeId });
@@ -88,6 +111,15 @@ public static class MemberEndpoints
             await EnsureContentExists(db, contentId);
             if (season is not null)
             {
+                var earlierMissing = await db.ScalarAsync<bool>("""
+                    SELECT EXISTS (
+                        SELECT 1 FROM episode e
+                        WHERE e.content_id = @contentId AND e.season_no < @season
+                          AND NOT EXISTS (SELECT 1 FROM watched_episode w
+                                          WHERE w.episode_id = e.episode_id AND w.user_id = @uid))
+                    """, new { uid = user.UserId, contentId, season = season.Value });
+                if (earlierMissing) throw new ApiError(409, "Please finish the earlier seasons first.");
+
                 // one season: handled by the stored procedure
                 await db.ExecuteAsync("CALL sp_mark_season_watched(@uid, @contentId, @season)",
                     new { uid = user.UserId, contentId, season = season.Value });

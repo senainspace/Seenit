@@ -3,8 +3,8 @@ Seenit - one-off TMDB import (Python 3, standard library only).
 
 Reads the TMDB key from the environment variable TMDB_API_KEY
 (v3 API key, or a v4 read access token starting with "eyJ"), downloads
-the 300 most voted movies (/discover/movie, sort_by=vote_count.desc) and the
-150 most voted TV series (/discover/tv, vote_count.gte=500), seasons 1-2 with
+the 7000 most voted movies (/discover/movie, sort_by=vote_count.desc) and the
+3000 most voted TV series (/discover/tv, vote_count.gte=10), seasons 1-2 with
 at most 15 episodes per season, and writes db/tmdb_data.sql.
 Titles are unique and titles without a poster are skipped.
 
@@ -32,14 +32,14 @@ from datetime import date, timedelta
 API = "https://api.themoviedb.org/3"
 IMG = "https://image.tmdb.org/t/p/w342"
 
-MAX_MOVIES = 300
-MOVIE_PAGES = list(range(1, 16))      # /discover/movie pages 1-15 (20 per page -> 300)
-MOVIE_EXTRA_PAGES = [16, 17, 18]      # only used if skipped titles (duplicate / no poster) leave us short
+MAX_MOVIES = 7000
+MOVIE_PAGES = list(range(1, 351))      # /discover/movie pages 1-350 (20 per page -> 7000)
+MOVIE_EXTRA_PAGES = list(range(351, 401))      # only used if skipped titles (duplicate / no poster) leave us short
 MOVIE_QUERY = {"sort_by": "vote_count.desc"}
-MAX_SERIES = 150
-TV_PAGES = list(range(1, 9))          # /discover/tv pages 1-8 (160 candidates, cut at 150)
-TV_EXTRA_PAGES = [9, 10, 11]          # only used if skipped titles leave us short
-TV_QUERY = {"sort_by": "vote_count.desc", "vote_count.gte": 500}
+MAX_SERIES = 3000
+TV_PAGES = list(range(1, 161))          # /discover/tv pages 1-160 (3200 candidates, cut at 3000)
+TV_EXTRA_PAGES = list(range(161, 221))          # only used if skipped titles leave us short
+TV_QUERY = {"sort_by": "vote_count.desc", "vote_count.gte": 10}
 SEASONS = [1, 2]
 MAX_EPISODES = 15
 DEFAULT_EP_RUNTIME = 45
@@ -294,7 +294,7 @@ def main():
                         fetch_movie, MAX_MOVIES, seen, skipped)
         log(f"  -> {len(movies)} movies")
 
-        log(f"Fetching series: /discover/tv sort_by=vote_count.desc vote_count.gte=500, pages "
+        log(f"Fetching series: /discover/tv sort_by=vote_count.desc vote_count.gte=10, pages "
             f"{TV_PAGES[0]}-{TV_PAGES[-1]} (seasons {SEASONS}, max {MAX_EPISODES} episodes each)...")
         series = gather("/discover/tv", TV_PAGES, TV_EXTRA_PAGES, TV_QUERY,
                         fetch_series, MAX_SERIES, seen, skipped)

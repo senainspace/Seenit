@@ -442,6 +442,10 @@ export function TitleEpisodes() {
   }
 
   const p = title.progress
+  // episodes are watched in order: only the next one can be marked, only the last one unmarked
+  const all = title.seasons.flatMap((s) => s.episodes)
+  const nextId = all.find((e) => !e.watched)?.episodeId
+  const lastId = [...all].reverse().find((e) => e.watched)?.episodeId
   return (
     <div className="subpage">
       {p && p.total > 0 && (
@@ -457,7 +461,8 @@ export function TitleEpisodes() {
       )}
       <ErrorBox message={error} />
       {title.seasons.length === 0 && <Empty>No episodes have been added yet.</Empty>}
-      {title.seasons.map((s) => {
+      {title.seasons.map((s, i) => {
+        const earlierDone = title.seasons.slice(0, i).every((x) => x.episodes.every((e) => e.watched))
         const watchedCount = s.episodes.filter((e) => e.watched).length
         const isCollapsed = collapsed[s.season]
         return (
@@ -467,7 +472,8 @@ export function TitleEpisodes() {
               <span className="season-tools">
                 {watchedCount} / {s.episodes.length}
                 {watchedCount < s.episodes.length && (
-                  <button className="btn btn-ghost btn-sm" disabled={busyId === `s${s.season}`}
+                  <button className="btn btn-ghost btn-sm" disabled={!earlierDone || busyId === `s${s.season}`}
+                    title={earlierDone ? '' : 'Finish the earlier seasons first'}
                     onClick={(e) => { e.stopPropagation(); markSeason(s.season) }}>
                     Mark all watched
                   </button>
@@ -476,7 +482,7 @@ export function TitleEpisodes() {
             </div>
             {!isCollapsed && s.episodes.map((ep) => (
               <label className={`episode ${ep.watched ? 'watched' : ''}`} key={ep.episodeId}>
-                <input type="checkbox" checked={ep.watched} disabled={busyId === ep.episodeId}
+                <input type="checkbox" checked={ep.watched} disabled={busyId === ep.episodeId || ep.episodeId !== (ep.watched ? lastId : nextId)}
                   onChange={() => toggle(ep)} aria-label={`Watched S${s.season}E${ep.episodeNo}`} />
                 <span className="episode-no">S{s.season}E{ep.episodeNo}</span>
                 <span className="episode-title">{ep.title || `Episode ${ep.episodeNo}`}</span>
